@@ -5,7 +5,6 @@ Where possible the expected value comes from an oracle that is not this
 module: prices from Odoo's pricelist engine, taxes from account.tax, page
 counts from the PDF bytes wkhtmltopdf produced.
 """
-import base64
 import io
 import itertools
 import random
@@ -15,6 +14,7 @@ from PIL import Image
 
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import Form, HttpCase, TransactionCase, new_test_user, tagged
+from odoo.tools.binary import BinaryBytes
 
 from ..models import catalog_layout as layout
 from ..models.product_catalog import contrast_ratio, readable_on_white
@@ -25,7 +25,7 @@ REPORT = "product_catalogue_pdf_advanced.action_report_product_catalog"
 def _png(color=(30, 90, 160), size=64):
     buf = io.BytesIO()
     Image.new("RGB", (size, size), color).save(buf, "PNG")
-    return base64.b64encode(buf.getvalue())
+    return BinaryBytes(buf.getvalue())
 
 
 # ---------------------------------------------------------------------------
@@ -168,7 +168,7 @@ class CatalogCase(TransactionCase):
                 "name": "PCat VAT 15", "amount": 15, "type_tax_use": "sale",
                 "company_id": cls.company.id, "country_id": country.id})
         Tmpl = env["product.template"]
-        common = {"detailed_type": "product", "sale_ok": True}
+        common = {"type": "consu", "is_storable": True, "sale_ok": True}
         if cls.tax:
             common["taxes_id"] = [(6, 0, cls.tax.ids)]
         cls.chair = Tmpl.create(dict(common, name="PCat Chair", list_price=100.0,
@@ -184,7 +184,7 @@ class CatalogCase(TransactionCase):
         blue.price_extra = 20.0
         cls.lamp = Tmpl.create(dict(common, name="PCat Lamp", list_price=30.0,
                                     categ_id=cls.categ_lamps.id, default_code="PC-LA"))
-        cls.service = Tmpl.create({"name": "PCat Assembly", "detailed_type": "service",
+        cls.service = Tmpl.create({"name": "PCat Assembly", "type": "service",
                                    "list_price": 10.0, "categ_id": cls.categ_lamps.id})
         cls.not_saleable = Tmpl.create(dict(common, name="PCat Internal Part", sale_ok=False,
                                             categ_id=cls.categ_lamps.id))
@@ -196,9 +196,8 @@ class CatalogCase(TransactionCase):
             "name": "PCat Public", "currency_id": cls.currency.id})
         cls.trade = env["product.pricelist"].create({
             "name": "PCat Trade", "currency_id": cls.currency.id,
-            "discount_policy": "without_discount",
-            "item_ids": [(0, 0, {"applied_on": "3_global", "compute_price": "percentage",
-                                 "percent_price": 10})]})
+            "item_ids": [(0, 0, {"applied_on": "3_global", "compute_price": "discount",
+                                 "price_discount": 10})]})
         cls.catalog = env["product.catalog"].create({
             "name": "PCat Test Catalogue",
             "pricelist_id": cls.public.id,
@@ -263,6 +262,12 @@ class TestCatalogData(CatalogCase):
             self.assertEqual(form.columns, 2, "values valid for the new style are kept")
         wizard = Form(self.env["product.catalog.send"].with_context(default_catalog_id=self.catalog.id))
         self.assertTrue(wizard.template_id)
+
+    def test_duplicate_several_catalogues(self):
+        second = self.catalog.copy({"name": "Second"})
+        copies = (self.catalog | second).copy()
+        self.assertEqual(copies.mapped("name"), ["PCat Test Catalogue (copy)", "Second (copy)"])
+        self.assertEqual(self.catalog.copy({"name": "Explicit"}).name, "Explicit")
 
     def test_product_limit(self):
         self.catalog.max_products = 2
@@ -343,6 +348,14 @@ class TestCatalogData(CatalogCase):
         self.assertEqual(data["direction"], "rtl")
         self.assertIn('dir="rtl"', self._html())
 
+    def test_pricelist_name_in_print_language(self):
+        """A pricelist passed in from another language is printed in the catalogue's language."""
+        self.env["res.lang"]._activate_lang("ar_001")
+        self.trade.with_context(lang="ar_001").name = "تجاري"
+        trade_en = self.trade.with_context(lang="en_US")
+        data = self.catalog.with_context(lang="ar_001")._prepare_catalog_data(pricelist=trade_en)
+        self.assertEqual(data["pricelist"].name, "تجاري")
+
     def test_paperformat_follows_catalogue(self):
         self.catalog.write({"paper_size": "letter", "orientation": "landscape"})
         report = self.env["ir.actions.report"]._get_report(REPORT)
@@ -359,7 +372,7 @@ class TestCatalogData(CatalogCase):
 
         def make(n):
             self.env["product.template"].create([{
-                "name": "Bulk %s" % i, "detailed_type": "product", "list_price": i,
+                "name": "Bulk %s" % i, "type": "consu", "is_storable": True, "list_price": i,
                 "categ_id": self.categ_lamps.id, "product_tag_ids": [(6, 0, tag.ids)],
             } for i in range(n)])
 
@@ -481,9 +494,9 @@ class TestCatalogPdf(HttpCase):
 
     def setUp(self):
         super().setUp()
-        if self.env["ir.actions.report"].get_wkhtmltopdf_state() != "ok":
+        if self.env["ir.actions.report"].get_pdf_engine_state("wkhtmltopdf") != "ok":
             self.skipTest("wkhtmltopdf not available")
-        self.env["ir.config_parameter"].sudo().set_param("report.url", self.base_url())
+        self.env["ir.config_parameter"].sudo().set_str("report.url", self.base_url())
         categ = self.env["product.category"].create({"name": "PCat PDF"})
         self.env["product.template"].create([{
             "name": "PDF product %02d" % i, "list_price": 10 + i, "categ_id": categ.id,
@@ -499,7 +512,7 @@ class TestCatalogPdf(HttpCase):
     def _pdf(self):
         pdf, _fmt = self.env["ir.actions.report"].with_context(
             force_report_rendering=True)._render_qweb_pdf(REPORT, self.catalog.ids)
-        from PyPDF2 import PdfReader
+        from odoo.tools.pdf import PdfReader
         return PdfReader(io.BytesIO(pdf))
 
     def test_pdf_page_count_matches_plan(self):
@@ -519,7 +532,7 @@ class TestCatalogPdf(HttpCase):
         with patch.object(product_catalog, "PAGE_BATCH", 2):
             # Outside tests Odoo always renders; inside, it must be forced.
             pdf = self.catalog.with_context(force_report_rendering=True)._render_pdf()
-        from PyPDF2 import PdfReader
+        from odoo.tools.pdf import PdfReader
         reader = PdfReader(io.BytesIO(pdf))
         self.assertEqual(len(reader.pages), len(plan))
         self.assertIn("3 / %s" % len(plan), reader.pages[2].extract_text())

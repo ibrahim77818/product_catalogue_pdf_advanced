@@ -4,7 +4,7 @@
     "summary": "Print-accurate, pricelist-aware, bilingual (LTR/RTL) PDF product "
                "catalogues with deterministic pagination, stock bands, QR links "
                "and per-pricelist email delivery.",
-    "version": "16.0.1.0.0",
+    "version": "20.0.1.0.1",
     "category": "Sales/Sales",
     "author": "Ibrahim Yahia",
     "website": "https://www.linkedin.com/in/ibrahim-yahia",
@@ -13,11 +13,14 @@
         "product",
         "stock",
         "mail",
+        # Odoo 20 split the PDF engines out of base; the catalogue layout is
+        # calibrated for wkhtmltopdf, so the report is pinned to that engine.
+        "base_report_wkhtmltox",
     ],
     "external_dependencies": {"python": ["qrcode"]},
     "data": [
         "security/catalog_security.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "data/report_paperformat.xml",
         "report/catalog_report.xml",
         "report/catalog_report_templates.xml",
@@ -37,6 +40,7 @@
         ],
     },
     "images": ["static/description/banner.png"],
+    "post_init_hook": "post_init_hook",
     "application": True,
     "installable": True,
 }

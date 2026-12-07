@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+access_product_catalog_user,product.catalog user,product.catalog,product_catalogue_pdf_advanced.group_catalog_user,r,
+access_product_catalog_manager,product.catalog manager,product.catalog,product_catalogue_pdf_advanced.group_catalog_manager,crud,
+rule_product_catalog_company,Product catalogue: multi-company,product.catalog,,crud,"[('company_id', 'in', company_ids)]"
+access_product_catalog_send_user,product.catalog.send user,product.catalog.send,product_catalogue_pdf_advanced.group_catalog_user,crud,

@@ -4,10 +4,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 16.0\n"
+"Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-21 11:09+0000\n"
-"PO-Revision-Date: 2026-10-21 11:09+0000\n"
+"POT-Creation-Date: 2026-12-06 14:57+0000\n"
+"PO-Revision-Date: 2026-12-06 14:57+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -18,14 +18,12 @@ msgstr ""
 #. module: product_catalogue_pdf_advanced
 #. odoo-python
 #: code:addons/product_catalogue_pdf_advanced/models/product_catalog.py:0
-#, python-format
 msgid "%(style)s supports %(lo)s to %(hi)s boxes per row."
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
 #. odoo-python
 #: code:addons/product_catalogue_pdf_advanced/models/product_catalog.py:0
-#, python-format
 msgid "%s (copy)"
 msgstr ""
 
@@ -94,6 +92,320 @@ msgid "<span>→</span>"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
+#: model:ir.module.module,description:base.module_product_catalogue_pdf_advanced
+msgid ""
+"==============================\n"
+"Product Catalogue PDF Advanced\n"
+"==============================\n"
+"\n"
+"Print-accurate, pricelist-aware, bilingual (LTR/RTL) PDF product catalogues\n"
+"for Odoo 19, with deterministic pagination, availability badges, QR links and\n"
+"email delivery that never leaks one customer's prices to another.\n"
+"\n"
+".. contents::\n"
+"   :local:\n"
+"\n"
+"Why it is built this way\n"
+"========================\n"
+"\n"
+"Odoo 19 prints with **wkhtmltopdf 0.12.x (QtWebKit, ~2012)**. That engine has\n"
+"no CSS Grid, unreliable ``flex-wrap``, no CSS variables, no ``object-fit``,\n"
+"ignores ``@page`` margin boxes and treats ``page-break-*`` as a hint. A\n"
+"catalogue that relies on \"modern CSS paged media\" looks right in the HTML\n"
+"preview and breaks on paper: cards sliced between sheets, drifting headers.\n"
+"\n"
+"So the layout is decided in Python, before any HTML exists:\n"
+"\n"
+"``models/catalog_layout.py`` (ORM-free)\n"
+"    A metric model per style returns the exact height, in millimetres, of a\n"
+"    row of cards for the chosen columns, image size and visibility toggles.\n"
+"    Text is truncated to the lines its box can hold. ``paginate`` packs\n"
+"    category headings and rows into pages of known height. It keeps a heading\n"
+"    with its first row and repeats it as \"continued\" on the next page.\n"
+"    ``build_plan`` adds the cover and table of contents, then numbers the pages.\n"
+"\n"
+"``report/catalog_report_templates.xml``\n"
+"    Draws the plan. Every page is a fixed-size box with\n"
+"    ``page-break-after: always``; rows are fixed-width tables. wkhtmltopdf\n"
+"    never has to choose where a page breaks.\n"
+"\n"
+"``report.paperformat`` × 4\n"
+"    Zero margins, 96 dpi and no smart shrinking, so one CSS millimetre is one\n"
+"    printed millimetre. Each catalogue picks A4 or Letter, in portrait or\n"
+"    landscape.\n"
+"\n"
+"Features\n"
+"========\n"
+"\n"
+"* **Three styles**:\n"
+"\n"
+"  * Grid cards, 1–4 per row.\n"
+"  * Compact list, 1–2 per row.\n"
+"  * Showcase, 1–2 per row, with large imagery.\n"
+"\n"
+"* **Theme**: accent colour, cover page (title, subtitle, image, key facts,\n"
+"  categories), table of contents.\n"
+"* **Accessible accent colour**: the accent is darkened automatically when\n"
+"  needed so printed prices keep a WCAG contrast of at least 4.5:1, and text\n"
+"  on the cover switches to dark ink on light brand colours.\n"
+"* **Visibility toggles**: image, internal reference, description (sales or\n"
+"  product description), price, price before discount, QR link, availability.\n"
+"* **Selection**:\n"
+"\n"
+"  * Categories (sub-categories included), tags, attribute values.\n"
+"  * Explicit include and exclude lists.\n"
+"  * Saleable products only.\n"
+"  * An advanced domain.\n"
+"  * Sort by name, reference or price.\n"
+"\n"
+"* **Prices**:\n"
+"\n"
+"  * Computed by Odoo's own pricelist engine (``_compute_price_rule``) for\n"
+"    each variant, then folded into \"From X\" when variants differ.\n"
+"  * Price before discount struck through when the applied rule is a\n"
+"    percentage discount, the same test Odoo 19 applies on sales orders\n"
+"    (the catalogue's own toggle replaces the *Discounts* setting).\n"
+"  * Tax included or excluded (customer taxes, when Invoicing is installed).\n"
+"\n"
+"* **Availability**:\n"
+"\n"
+"  * Free quantity in one warehouse, printed as *In stock*, *Low stock* or\n"
+"    *On request*. Exact quantities are never printed.\n"
+"  * Products that are out of stock can be hidden.\n"
+"\n"
+"* **Snapshot stamp**: every page footer prints the currency, tax mode,\n"
+"  pricelist, warehouse, generation time and validity.\n"
+"* **QR codes**:\n"
+"\n"
+"  * Generated as vector SVG with the ``qrcode`` library: sharp at any size,\n"
+"    a few hundred bytes each.\n"
+"  * The link comes from a URL pattern, or from the eCommerce page when\n"
+"    Website Sale is installed.\n"
+"  * A placeholder that resolves to nothing produces no QR code rather than\n"
+"    a broken one.\n"
+"\n"
+"* **Right-to-left**:\n"
+"\n"
+"  * Arabic and other RTL languages mirror the layout.\n"
+"  * IBM Plex Sans Arabic (SIL OFL) is embedded and covers both Latin and\n"
+"    Arabic.\n"
+"  * Arabic translation of every printed label (``i18n/ar.po``).\n"
+"\n"
+"* **Sending**:\n"
+"\n"
+"  * Recipients are grouped by *(pricelist, language)*.\n"
+"  * Each group gets one PDF rendered with its own prices and in its own\n"
+"    language.\n"
+"  * The wizard shows the grouping before sending.\n"
+"  * Each send is logged in the chatter.\n"
+"\n"
+"* **Caching**:\n"
+"\n"
+"  * A rendered PDF is reused while the configuration, products and\n"
+"    pricelist rules are unchanged, within a configurable time window.\n"
+"  * Saving the catalogue's own \"last generated\" date does not invalidate\n"
+"    it.\n"
+"\n"
+"Demo data\n"
+"=========\n"
+"\n"
+"Installed when the database has demo data enabled\n"
+"(``demo/product_catalog_demo.xml``):\n"
+"\n"
+"* **Products**: 25 office-furniture products in 5 categories under\n"
+"  *Office Furniture*.\n"
+"\n"
+"  * Generated illustrations ship in ``static/img/demo``; three products have\n"
+"    no image on purpose, to show the placeholder.\n"
+"  * Tags: *New*, *Bestseller*, *Eco*.\n"
+"  * The *ErgoFlex* chair has three colour variants, one with a +120\n"
+"    surcharge, so it prints \"From …\".\n"
+"\n"
+"* **Stock**: quantities in the main warehouse cover every availability\n"
+"  badge (plenty, below 5, none).\n"
+"* **Pricelists**: *Trade Partners -12%* shows its discount, so the public\n"
+"  price prints struck through.\n"
+"* **Customers**: two on the trade pricelist and one on the public pricelist.\n"
+"  Sending a catalogue to all three produces two PDFs, one per pricelist.\n"
+"* **Ready-to-print catalogues**:\n"
+"\n"
+"  * *Office Collection 2027*: grid of 3, cover image, table of contents, QR\n"
+"    codes and availability.\n"
+"  * *Trade Catalogue*: grid of 4 on the trade pricelist.\n"
+"  * *Price List*: compact list, no cover.\n"
+"  * *New Arrivals Lookbook*: landscape showcase of the *New* tag.\n"
+"\n"
+"* **Arabic**: ``i18n/ar.po`` translates the demo product names,\n"
+"  descriptions, tags and cover texts. With Arabic installed, send the\n"
+"  *Trade Catalogue* in Arabic or print it with the language set to Arabic.\n"
+"\n"
+"Performance\n"
+"===========\n"
+"\n"
+"Two things keep memory flat and rendering fast:\n"
+"\n"
+"* **Reading**:\n"
+"\n"
+"  * Product ids come from one search.\n"
+"  * Products are read in slices of 200, fetching only the printed fields.\n"
+"  * Each slice's record cache is released before the next slice is read.\n"
+"\n"
+"* **Images**: the embedded image field is chosen from the printed size and\n"
+"  print quality (110, 150 or 300 ppi). A 42 mm box at 150 ppi needs\n"
+"  ``image_256``, not ``image_1920``.\n"
+"\n"
+"The real memory hot spot is wkhtmltopdf, not the ORM: its footprint grows with\n"
+"the HTML it lays out. Because the page plan is final before rendering, the\n"
+"document is rendered in **independent batches of 40 pages**, which are then\n"
+"merged.\n"
+"\n"
+"Measured on 1,200 products, grid 4 per row, QR and availability on:\n"
+"\n"
+"==========================  =================  ===================\n"
+"                            single render      40-page batches\n"
+"==========================  =================  ===================\n"
+"pages (plan = PDF)          152 = 152          152 = 152\n"
+"wkhtmltopdf peak memory     1,028 MB           313 MB\n"
+"Odoo worker peak memory     324 MB             233 MB\n"
+"time to PDF                 23 s               30 s\n"
+"==========================  =================  ===================\n"
+"\n"
+"A test asserts that the number of SQL queries does not grow with the number\n"
+"of products (no N+1).\n"
+"\n"
+"Requirements\n"
+"============\n"
+"\n"
+"* Odoo 19.0 (Community or Enterprise). Depends on ``product``, ``stock`` and\n"
+"  ``mail``. ``account`` is optional (for tax-included prices).\n"
+"* **Pricelists setting**: Odoo 19 hides pricelists until *Settings › Pricelists*\n"
+"  is on, and a catalogue needs one. Installing the module turns the setting\n"
+"  on (``hooks.py``) and creates a default pricelist per company, exactly as\n"
+"  ticking the box would.\n"
+"* Python ``qrcode``, which is already in Odoo's ``requirements.txt``.\n"
+"* **wkhtmltopdf 0.12.6.1 built with patched Qt**, as Odoo requires.\n"
+"\n"
+"  * With an unpatched build, ``--disable-smart-shrinking`` is ignored and\n"
+"    every page renders at about 80 % scale.\n"
+"  * Check with ``wkhtmltopdf -V``; it must say \"with patched qt\".\n"
+"\n"
+"* ``report.url`` (or ``web.base.url``) must be reachable from the server\n"
+"  itself. wkhtmltopdf downloads the stylesheet and fonts from there.\n"
+"\n"
+"Security\n"
+"========\n"
+"\n"
+"* **Product Catalogues / User**: read, print and send catalogues. Users can\n"
+"  log the emails they send in the chatter without having write access.\n"
+"* **Product Catalogues / Administrator**: create and configure catalogues.\n"
+"* **Multi-company**: a record rule on ``company_id``. Pricelist and warehouse\n"
+"  are checked against the catalogue's company.\n"
+"* **Stock**: availability is computed as superuser, so people without\n"
+"  Inventory rights still see bands. Only the band leaves that computation.\n"
+"\n"
+"Verification\n"
+"============\n"
+"\n"
+"Each check uses an oracle outside the module's own logic:\n"
+"\n"
+"``tests/test_catalogue.py`` (``--test-tags /product_catalogue_pdf_advanced``)\n"
+"    * **Layout properties**:\n"
+"\n"
+"      * Every combination of style, columns, image size and toggles on\n"
+"        A4/Letter, portrait/landscape fits a row on a page.\n"
+"      * Randomised pagination never overflows a page, loses or duplicates a\n"
+"        card, or leaves a heading orphaned at the bottom.\n"
+"      * Table-of-contents page numbers point at the right page.\n"
+"\n"
+"    * **Prices** are compared with ``pricelist._get_product_price`` and taxes\n"
+"      with ``account.tax.compute_all``.\n"
+"    * **Rules and access**: visibility toggles checked in the rendered\n"
+"      report; stock bands; filters; constraints; access rights;\n"
+"      multi-company rule.\n"
+"    * **Sending**: recipients grouped by pricelist; one email and one\n"
+"      attachment per group; a cached PDF is reused.\n"
+"    * **No N+1**: query count is checked as the product count grows.\n"
+"    * **Real PDFs** (``HttpCase``, wkhtmltopdf): the page count read from the\n"
+"      PDF bytes equals the plan; the merged batches keep global numbering;\n"
+"      hidden prices are absent from the PDF text.\n"
+"\n"
+"``tools/inspect_catalog_pdf.py``\n"
+"    Checks a PDF from the outside, with poppler and pixels:\n"
+"\n"
+"    * The top bar spans the full sheet, edge to edge.\n"
+"    * No content is left in the bottom safety margin.\n"
+"    * Every product reference appears on exactly one page.\n"
+"    * QR codes decode to the expected URLs.\n"
+"\n"
+"Known limits\n"
+"============\n"
+"\n"
+"* Product category names are not translatable in Odoo 19, so they print as\n"
+"  stored.\n"
+"* \"Tax included\" applies the product's customer taxes without fiscal\n"
+"  position mapping. Use \"Tax excluded\" for cross-border catalogues.\n"
+"* Availability is a snapshot taken when the PDF is generated. A cached PDF is\n"
+"  at most *Reuse Generated PDF For* minutes old, and the footer shows when it\n"
+"  was generated.\n"
+"\n"
+"Credits\n"
+"=======\n"
+"\n"
+"Author: Ibrahim Yahia — https://www.linkedin.com/in/ibrahim-yahia\n"
+"\n"
+"Fonts: IBM Plex Sans Arabic © IBM Corp., SIL Open Font License 1.1\n"
+"(``static/fonts/OFL-IBM-Plex.txt``).\n"
+"\n"
+"Porting notes (16.0 → 17.0)\n"
+"===========================\n"
+"\n"
+"* Views: ``attrs`` replaced by ``invisible`` / ``required`` Python expressions.\n"
+"* ``product.product.price_compute`` renamed ``_price_compute`` in Odoo 17.\n"
+"* ``product.list0`` no longer exists; demo data ships its own public\n"
+"  pricelist, and the install hook enables the Pricelists setting.\n"
+"* Tests read PDFs through ``odoo.tools.pdf`` (pypdf or PyPDF2, as installed).\n"
+"* Send wizard and chatter list recipients by name: Odoo 17 appends the email\n"
+"  to ``display_name`` inside the email-tags widget.\n"
+"\n"
+"Porting notes (17.0 → 18.0)\n"
+"===========================\n"
+"\n"
+"* Views: ``<tree>`` → ``<list>`` (and ``view_mode`` ``tree`` → ``list``);\n"
+"  the chatter ``<div class=\"oe_chatter\">`` block → ``<chatter/>``.\n"
+"* Products: ``detailed_type`` is gone. Storable means ``is_storable``\n"
+"  (added by Inventory), with ``type`` ``consu``; services stay ``service``.\n"
+"  Demo data and tests updated accordingly.\n"
+"* Pricelists: ``discount_policy`` is gone. The strike-through price now\n"
+"  follows Odoo 18's own rule: shown when the applied rule's\n"
+"  ``compute_price`` is ``percentage``, with the before-discount price from\n"
+"  ``product.pricelist.item._compute_price_before_discount``.\n"
+"* Reports: the PDF body is now ``o_body_pdf container`` with a 16 px gutter\n"
+"  (15 px before) and carries ``data-report-id``. The stylesheet removes the\n"
+"  gutter through that attribute instead of a fixed negative margin.\n"
+"\n"
+"Porting notes (18.0 → 19.0)\n"
+"===========================\n"
+"\n"
+"* Security: groups now hang off a ``res.groups.privilege``\n"
+"  (*Product Catalogues*, shown in the *Sales* section of the user form)\n"
+"  instead of an ``ir.module.category``; ``users`` became ``user_ids``.\n"
+"* ``_sql_constraints`` → ``models.Constraint`` attributes (applied with\n"
+"  Odoo's own ``odoo-bin upgrade_code`` script).\n"
+"* ``odoo.osv.expression.AND`` → ``odoo.fields.Domain.AND`` (the former warns\n"
+"  as deprecated since 19.0); action domains are serialised with ``list()``.\n"
+"* Translations use ``self.env._(...)`` in model code.\n"
+"* ``copy()`` override → ``copy_data()``, so duplicating several catalogues\n"
+"  at once works.\n"
+"* Raw SQL in the cache fingerprint is built with ``odoo.tools.SQL``.\n"
+"* ``_compute_price_rule`` takes ``uom``/``date``/``currency`` as keyword-only\n"
+"  arguments in 19; the price-before-discount call passes them by name.\n"
+"* Search view: the deprecated ``expand``/``string`` attributes on the\n"
+"  group-by ``<group>`` were removed.\n"
+"* Demo data now needs ``--with-demo`` on a new database (Odoo 19 no longer\n"
+"  loads demo data by default).\n"
+msgstr ""
+
+#. module: product_catalogue_pdf_advanced
 #: model:ir.model.fields,help:product_catalogue_pdf_advanced.field_product_catalog__cache_ttl_minutes
 msgid ""
 "A PDF generated for the same configuration, pricelist and language is reused"
@@ -108,6 +420,11 @@ msgstr ""
 #. module: product_catalogue_pdf_advanced
 #: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog__accent_color
 msgid "Accent Color"
+msgstr ""
+
+#. module: product_catalogue_pdf_advanced
+#: model:product.category,name:product_catalogue_pdf_advanced.demo_categ_accessories
+msgid "Accessories"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
@@ -133,6 +450,11 @@ msgstr ""
 #. module: product_catalogue_pdf_advanced
 #: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog__activity_exception_decoration
 msgid "Activity Exception Decoration"
+msgstr ""
+
+#. module: product_catalogue_pdf_advanced
+#: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog__activity_plans_ids
+msgid "Activity Plans"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
@@ -251,7 +573,6 @@ msgstr ""
 #. module: product_catalogue_pdf_advanced
 #. odoo-python
 #: code:addons/product_catalogue_pdf_advanced/wizard/catalog_send_wizard.py:0
-#, python-format
 msgid "Catalogue emailed:"
 msgstr ""
 
@@ -264,7 +585,6 @@ msgstr ""
 #. module: product_catalogue_pdf_advanced
 #. odoo-python
 #: code:addons/product_catalogue_pdf_advanced/models/ir_actions_report.py:0
-#, python-format
 msgid ""
 "Catalogues with different paper sizes or orientations cannot be printed in "
 "one PDF. Print them separately."
@@ -283,7 +603,6 @@ msgstr ""
 #. module: product_catalogue_pdf_advanced
 #. odoo-python
 #: code:addons/product_catalogue_pdf_advanced/wizard/catalog_send_wizard.py:0
-#, python-format
 msgid "Choose an email template."
 msgstr ""
 
@@ -414,7 +733,7 @@ msgid "Design"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
-#: model:ir.module.category,description:product_catalogue_pdf_advanced.module_category_product_catalogue
+#: model:res.groups.privilege,description:product_catalogue_pdf_advanced.res_groups_privilege_product_catalogue
 msgid "Design, print and send PDF product catalogues."
 msgstr ""
 
@@ -424,13 +743,20 @@ msgid "Desk Organiser Felt Set"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
+#: model:product.category,name:product_catalogue_pdf_advanced.demo_categ_desks
+msgid "Desks & Workstations"
+msgstr ""
+
+#. module: product_catalogue_pdf_advanced
 #: model:product.template,description_sale:product_catalogue_pdf_advanced.demo_product_arc
 msgid "Dimmable, 3 colour temperatures, USB-C charging port."
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
+#: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_ir_actions_report__display_name
 #: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog__display_name
 #: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog_send__display_name
+#: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_report_product_catalogue_pdf_advanced_report_product_catalog__display_name
 msgid "Display Name"
 msgstr ""
 
@@ -512,11 +838,6 @@ msgid "Followers (Partners)"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
-#: model:ir.model.fields,help:product_catalogue_pdf_advanced.field_product_catalog__activity_type_icon
-msgid "Font awesome icon e.g. fa-tasks"
-msgstr ""
-
-#. module: product_catalogue_pdf_advanced
 #: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog__notes
 msgid "Footer Note"
 msgstr ""
@@ -577,11 +898,6 @@ msgid "Grid: 1-4. Compact list and Showcase: 1-2."
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
-#: model_terms:ir.ui.view,arch_db:product_catalogue_pdf_advanced.product_catalog_view_search
-msgid "Group By"
-msgstr ""
-
-#. module: product_catalogue_pdf_advanced
 #: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog__group_by_category
 msgid "Group By Category"
 msgstr ""
@@ -607,8 +923,10 @@ msgid "Hide Unavailable Products"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
+#: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_ir_actions_report__id
 #: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog__id
 #: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog_send__id
+#: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_report_product_catalogue_pdf_advanced_report_product_catalog__id
 msgid "ID"
 msgstr ""
 
@@ -687,7 +1005,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/product_catalogue_pdf_advanced/wizard/catalog_send_wizard.py:0
 #: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog__lang
-#, python-format
 msgid "Language"
 msgstr ""
 
@@ -715,12 +1032,6 @@ msgid "Last Generated On"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
-#: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog____last_update
-#: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog_send____last_update
-msgid "Last Modified on"
-msgstr ""
-
-#. module: product_catalogue_pdf_advanced
 #: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog__write_uid
 #: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog_send__write_uid
 msgid "Last Updated by"
@@ -740,6 +1051,11 @@ msgstr ""
 #. module: product_catalogue_pdf_advanced
 #: model_terms:ir.ui.view,arch_db:product_catalogue_pdf_advanced.product_catalog_view_form
 msgid "Layout"
+msgstr ""
+
+#. module: product_catalogue_pdf_advanced
+#: model:product.category,name:product_catalogue_pdf_advanced.demo_categ_lighting
+msgid "Lighting"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
@@ -775,8 +1091,8 @@ msgid "Low stock"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
-#: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog__message_main_attachment_id
-msgid "Main Attachment"
+#: model:ir.model.fields,help:product_catalogue_pdf_advanced.field_product_catalog__activity_type_icon
+msgid "Material Symbols icon e.g. checklist"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
@@ -866,6 +1182,11 @@ msgid "Next Activity Type"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
+#: model:res.groups.privilege,placeholder:product_catalogue_pdf_advanced.res_groups_privilege_product_catalogue
+msgid "No"
+msgstr ""
+
+#. module: product_catalogue_pdf_advanced
 #: model:product.template,description_sale:product_catalogue_pdf_advanced.demo_product_lightbar
 msgid "No screen glare, clamps to any monitor."
 msgstr ""
@@ -896,8 +1217,18 @@ msgid "Ocean"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
+#: model:product.category,name:product_catalogue_pdf_advanced.demo_categ_office_chairs
+msgid "Office Chairs"
+msgstr ""
+
+#. module: product_catalogue_pdf_advanced
 #: model:product.catalog,cover_title:product_catalogue_pdf_advanced.demo_catalog_collection
 msgid "Office Collection 2027"
+msgstr ""
+
+#. module: product_catalogue_pdf_advanced
+#: model:product.category,name:product_catalogue_pdf_advanced.demo_categ_root
+msgid "Office Furniture"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
@@ -1008,7 +1339,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog__pricelist_id
 #: model_terms:ir.ui.view,arch_db:product_catalogue_pdf_advanced.catalog_cover
 #: model_terms:ir.ui.view,arch_db:product_catalogue_pdf_advanced.product_catalog_view_search
-#, python-format
 msgid "Pricelist"
 msgstr ""
 
@@ -1031,6 +1361,14 @@ msgstr ""
 #. module: product_catalogue_pdf_advanced
 #: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog__print_quality
 msgid "Print Quality"
+msgstr ""
+
+#. module: product_catalogue_pdf_advanced
+#: model:ir.module.module,summary:base.module_product_catalogue_pdf_advanced
+msgid ""
+"Print-accurate, pricelist-aware, bilingual (LTR/RTL) PDF product catalogues "
+"with deterministic pagination, stock bands, QR links and per-pricelist email"
+" delivery."
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
@@ -1060,14 +1398,19 @@ msgid "Product Catalogue PDF"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
+#: model:ir.module.module,shortdesc:base.module_product_catalogue_pdf_advanced
+msgid "Product Catalogue PDF Advanced"
+msgstr ""
+
+#. module: product_catalogue_pdf_advanced
 #: model:mail.template,name:product_catalogue_pdf_advanced.mail_template_product_catalog
 msgid "Product Catalogue: Send by email"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
 #: model:ir.actions.act_window,name:product_catalogue_pdf_advanced.action_product_catalog
-#: model:ir.module.category,name:product_catalogue_pdf_advanced.module_category_product_catalogue
-#: model_terms:ir.ui.view,arch_db:product_catalogue_pdf_advanced.product_catalog_view_tree
+#: model:res.groups.privilege,name:product_catalogue_pdf_advanced.res_groups_privilege_product_catalogue
+#: model_terms:ir.ui.view,arch_db:product_catalogue_pdf_advanced.product_catalog_view_list
 msgid "Product Catalogues"
 msgstr ""
 
@@ -1100,7 +1443,6 @@ msgstr ""
 #. module: product_catalogue_pdf_advanced
 #. odoo-python
 #: code:addons/product_catalogue_pdf_advanced/models/product_catalog.py:0
-#, python-format
 msgid "Products in %s"
 msgstr ""
 
@@ -1120,6 +1462,11 @@ msgid "Promotions"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
+#: model:product.pricelist,name:product_catalogue_pdf_advanced.demo_pricelist_public
+msgid "Public Price (Catalogue Demo)"
+msgstr ""
+
+#. module: product_catalogue_pdf_advanced
 #: model_terms:ir.ui.view,arch_db:product_catalogue_pdf_advanced.catalog_qr
 msgid "QR"
 msgstr ""
@@ -1128,7 +1475,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/product_catalogue_pdf_advanced/wizard/catalog_send_wizard.py:0
 #: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog_send__partner_ids
-#, python-format
 msgid "Recipients"
 msgstr ""
 
@@ -1210,7 +1556,6 @@ msgstr ""
 #. odoo-python
 #: code:addons/product_catalogue_pdf_advanced/models/product_catalog.py:0
 #: model_terms:ir.ui.view,arch_db:product_catalogue_pdf_advanced.product_catalog_send_view_form
-#, python-format
 msgid "Send Catalogue"
 msgstr ""
 
@@ -1324,10 +1669,15 @@ msgid ""
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
+#: model:product.category,name:product_catalogue_pdf_advanced.demo_categ_storage
+msgid "Storage"
+msgstr ""
+
+#. module: product_catalogue_pdf_advanced
 #: model:ir.model.fields,help:product_catalogue_pdf_advanced.field_product_catalog__show_compare_price
 msgid ""
-"Strike through the public price when the pricelist gives a lower price and "
-"its discount policy shows the discount."
+"Strike through the price before discount when the applied pricelist rule is "
+"a percentage discount."
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
@@ -1379,14 +1729,12 @@ msgstr ""
 #. module: product_catalogue_pdf_advanced
 #. odoo-python
 #: code:addons/product_catalogue_pdf_advanced/models/product_catalog.py:0
-#, python-format
 msgid "The accent colour must look like #1D4E89."
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
 #. odoo-python
 #: code:addons/product_catalogue_pdf_advanced/models/product_catalog.py:0
-#, python-format
 msgid "The advanced filter is invalid: %s"
 msgstr ""
 
@@ -1398,21 +1746,18 @@ msgstr ""
 #. module: product_catalogue_pdf_advanced
 #. odoo-python
 #: code:addons/product_catalogue_pdf_advanced/models/product_catalog.py:0
-#, python-format
 msgid "The validity end must follow its start."
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
 #. odoo-python
 #: code:addons/product_catalogue_pdf_advanced/wizard/catalog_send_wizard.py:0
-#, python-format
 msgid "These recipients have no email address: %s"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
 #. odoo-python
 #: code:addons/product_catalogue_pdf_advanced/models/product_catalog.py:0
-#, python-format
 msgid ""
 "This catalogue selects %(count)s products, above its limit of %(limit)s. "
 "Narrow the filters or split it by category."
@@ -1526,19 +1871,8 @@ msgid "Warehouse"
 msgstr ""
 
 #. module: product_catalogue_pdf_advanced
-#: model:ir.model.fields,field_description:product_catalogue_pdf_advanced.field_product_catalog__website_message_ids
-msgid "Website Messages"
-msgstr ""
-
-#. module: product_catalogue_pdf_advanced
-#: model:ir.model.fields,help:product_catalogue_pdf_advanced.field_product_catalog__website_message_ids
-msgid "Website communication history"
-msgstr ""
-
-#. module: product_catalogue_pdf_advanced
 #. odoo-python
 #: code:addons/product_catalogue_pdf_advanced/models/product_catalog.py:0
-#, python-format
 msgid "a domain must be a list"
 msgstr ""
 

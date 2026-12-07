@@ -158,6 +158,7 @@ AR = {
     "%s (copy)": "%s (نسخة)",
     "User": "مستخدم",
     "Administrator": "مدير",
+    "Product Catalogue PDF Advanced": "كتالوج المنتجات PDF المتقدم",
     "Can view, print and email product catalogues.":
         "يمكنه عرض كتالوجات المنتجات وطباعتها وإرسالها بالبريد الإلكتروني.",
     "Can create and configure product catalogues.": "يمكنه إنشاء كتالوجات المنتجات وإعدادها.",
@@ -197,6 +198,7 @@ DEMO_AR = {
     "Sand": "رملي",
     "Ocean": "أزرق محيطي",
     "Trade Partners -12%": "الشركاء التجاريون ‎-12%",
+    "Public Price (Catalogue Demo)": "السعر العام (عرض الكتالوج)",
     "Office Collection 2027": "تشكيلة المكاتب 2027",
     "Seating, desks, storage and lighting for modern workplaces":
         "مقاعد ومكاتب ووحدات تخزين وإضاءة لبيئات العمل الحديثة",
@@ -233,6 +235,14 @@ DEMO_AR = {
     "Textured surface, tilt 0–30°.": "سطح محبب، إمالة 0–30°.",
     "Recycled PET felt.": "لباد من PET معاد تدويره.",
     "Class B sound absorber, pinnable.": "ماص للصوت من الفئة B، يقبل التثبيت بالدبابيس.",
+    # Odoo 20 translates product category names: they head the sections and
+    # the table of contents of an Arabic catalogue.
+    "Office Furniture": "أثاث المكاتب",
+    "Office Chairs": "كراسي المكاتب",
+    "Desks & Workstations": "المكاتب ومحطات العمل",
+    "Storage": "التخزين",
+    "Lighting": "الإضاءة",
+    "Accessories": "الإكسسوارات",
 }
 
 EMAIL_BODY_AR = """<div style="margin: 0; padding: 0; font-size: 14px;" dir="rtl">
